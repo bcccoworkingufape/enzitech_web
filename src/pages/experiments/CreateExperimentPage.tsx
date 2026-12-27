@@ -21,6 +21,8 @@ import { EnzymeConfigFields, emptyConfig, isConfigEmpty, isConfigValid, toExperi
 const STEPS = ['Identificação', 'Tratamentos e repetições', 'Enzimas', 'Variáveis'];
 
 interface PendingTreatment {
+  /** Preenchido após o cadastro na API; evita cadastrar de novo se a criação do experimento falhar. */
+  id?: string;
   name: string;
   description: string;
 }
@@ -73,8 +75,13 @@ export function CreateExperimentPage() {
     try {
       const treatmentIds: string[] = [];
       for (const t of treatments) {
-        const created = await treatmentsApi.create(t.name, t.description);
-        treatmentIds.push(created.id);
+        if (t.id) {
+          treatmentIds.push(t.id);
+          continue;
+        }
+        const { id } = await treatmentsApi.create(t.name, t.description);
+        treatmentIds.push(id);
+        setTreatments((list) => list.map((item) => (item === t ? { ...item, id } : item)));
       }
       const experiment = await experimentsApi.create({
         name: name.trim(),
