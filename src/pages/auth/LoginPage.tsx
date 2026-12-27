@@ -39,7 +39,6 @@ export function LoginPage() {
   return (
     <AuthLayout
       title={'Olá,\nseja bem vindo(a)!'}
-      description="Entre com sua conta para acessar seus experimentos."
       footer={
         <>
           Não possui uma conta?{' '}
