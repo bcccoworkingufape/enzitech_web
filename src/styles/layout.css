@@ -549,72 +549,99 @@
 .auth-aside {
   --alogo-mark: #49e087;
   --alogo-word: #ffffff;
-  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
   padding: 48px 56px 40px;
-  background: #0c2a1b;
+  background: #00391b;
   color: #ffffff;
   overflow: hidden;
-  isolation: isolate;
-}
-.auth-rings {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: repeating-radial-gradient(circle at 50% 44%, transparent 0 89px, rgb(73 224 135 / 0.07) 90px 91px);
-  -webkit-mask-image: radial-gradient(circle at 50% 44%, #000 20%, transparent 70%);
-  mask-image: radial-gradient(circle at 50% 44%, #000 20%, transparent 70%);
 }
 .auth-brand {
   flex: 1;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 28px;
-  text-align: center;
 }
 .auth-logo {
   width: min(460px, 100%);
 }
-.auth-tagline {
-  max-width: 400px;
-  font-size: 18px;
-  line-height: 1.5;
-  color: rgb(255 255 255 / 0.72);
-}
-.auth-aside-foot {
+.partners {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 20px;
-}
-.auth-features {
-  display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  gap: 8px 24px;
+  gap: 32px;
+  height: 64px;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 14px;
-  color: rgb(255 255 255 / 0.82);
 }
-.auth-features li {
+.partner {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
+  height: 64px;
+  border-radius: 6px;
+  color: #ffffff;
+  text-decoration: none;
 }
-.auth-features svg {
+.partner:focus-visible {
+  outline-color: #49e087;
+  outline-offset: 8px;
+}
+.partner-mark {
+  flex: none;
+  display: block;
+  opacity: 0.72;
+  transition:
+    opacity 0.2s ease,
+    transform 0.3s ease;
+}
+.partner-mark img {
+  display: block;
+  width: auto;
+  height: calc(var(--logo-height) * var(--partner-scale, 1));
+}
+.partner-info {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 16px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.35;
+  white-space: pre;
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  pointer-events: none;
+  transition:
+    opacity 0.2s ease,
+    transform 0.3s ease;
+}
+.partner-info svg {
   flex: none;
   color: #49e087;
 }
-.auth-aside small {
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  color: rgb(255 255 255 / 0.5);
+.partner:is(:hover, :focus-visible) .partner-mark {
+  opacity: 1;
+  transform: scale(1.15);
+}
+.partner:is(:hover, :focus-visible) .partner-info {
+  opacity: 1;
+  transform: translateX(-50%);
+}
+@media (max-width: 1240px) {
+  .partners {
+    --partner-scale: 0.75;
+    gap: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .partner-mark,
+  .partner-info {
+    transition: none;
+  }
 }
 .auth-main {
   position: relative;
