@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Atom, Flask, TestTube } from '@phosphor-icons/react';
@@ -16,6 +16,8 @@ import { sanitizeInteger } from '@/lib/format';
 import { queryKeys, useEnzymes, useExperiment, useTreatments } from '@/lib/queries';
 import { rules, validate } from '@/lib/validators';
 import { EnzymeConfigFields, emptyConfig, isConfigValid, toExperimentEnzyme, type EnzymeConfig } from './enzymeConfig';
+
+const UNLISTED_HINT = 'Excluído do cadastro geral';
 
 export function EditExperimentPage() {
   const { id = '' } = useParams();
@@ -62,19 +64,29 @@ function EditForm({
   const [configs, setConfigs] = useState<Record<string, EnzymeConfig>>({});
   const [saving, setSaving] = useState(false);
 
+  // Tratamentos e enzimas do experimento que já saíram do cadastro geral continuam como opções,
+  // identificados pelo id do vínculo no experimento. Sem isso, salvar os retiraria do experimento.
+  const unlistedTreatments = useMemo(
+    () => experiment.processes.filter((p) => !allTreatments.some((t) => t.id === p.sourceTreatmentId)),
+    [experiment, allTreatments],
+  );
+  const unlistedEnzymes = useMemo(
+    () => experiment.experimentEnzymes.map((ee) => ee.enzyme).filter((e) => !allEnzymes.some((g) => g.id === e.sourceEnzymeId)),
+    [experiment, allEnzymes],
+  );
+  const treatmentOptions = [...allTreatments, ...unlistedTreatments];
+  const enzymeOptions = [...allEnzymes, ...unlistedEnzymes];
+
   useEffect(() => {
     setSelectedTreatments(
-      experiment.processes
-        .map((p) => p.sourceTreatmentId)
-        .filter((sid): sid is string => !!sid && allTreatments.some((t) => t.id === sid)),
+      experiment.processes.map((p) => allTreatments.find((t) => t.id === p.sourceTreatmentId)?.id ?? p.id),
     );
     const preselected: Enzyme[] = [];
     const initialConfigs: Record<string, EnzymeConfig> = {};
     for (const ee of experiment.experimentEnzymes) {
-      const global = allEnzymes.find((e) => e.id === ee.enzyme.sourceEnzymeId);
-      if (!global) continue;
-      preselected.push(global);
-      initialConfigs[global.id] = {
+      const enzyme = allEnzymes.find((e) => e.id === ee.enzyme.sourceEnzymeId) ?? ee.enzyme;
+      preselected.push(enzyme);
+      initialConfigs[enzyme.id] = {
         duration: ee.duration != null ? String(Math.round(ee.duration)) : '',
         size: ee.size != null ? String(ee.size) : '',
         weightSample: ee.weightSample != null ? String(ee.weightSample) : '',
@@ -149,15 +161,15 @@ function EditForm({
       </Card>
 
       <Card title="Tratamentos" icon={<TestTube size={20} />} subtitle="Selecione os tratamentos avaliados neste experimento.">
-        {allTreatments.length === 0 ? (
+        {treatmentOptions.length === 0 ? (
           <ErrorView message="Nenhum tratamento cadastrado! É necessário pelo menos um tratamento para prosseguir." />
         ) : (
           <div className="check-grid">
-            {allTreatments.map((t) => (
+            {treatmentOptions.map((t) => (
               <CheckCard
                 key={t.id}
                 title={t.name}
-                subtitle={t.description ?? undefined}
+                subtitle={unlistedTreatments.includes(t) ? UNLISTED_HINT : (t.description ?? undefined)}
                 checked={selectedTreatments.includes(t.id)}
                 onToggle={() => toggleTreatment(t.id)}
               />
@@ -168,11 +180,11 @@ function EditForm({
 
       <Card title="Enzimas" icon={<Atom size={20} />} subtitle="Selecione as enzimas e preencha as variáveis de cada uma.">
         <div className="check-grid">
-          {allEnzymes.map((enzyme) => (
+          {enzymeOptions.map((enzyme) => (
             <CheckCard
               key={enzyme.id}
               title={enzyme.name}
-              subtitle={enzymeTypeHint(enzyme.name, enzyme.type)}
+              subtitle={unlistedEnzymes.includes(enzyme) ? UNLISTED_HINT : enzymeTypeHint(enzyme.name, enzyme.type)}
               checked={selectedEnzymes.some((e) => e.id === enzyme.id)}
               onToggle={() => toggleEnzyme(enzyme)}
               color={enzymeColor(enzyme.type)}
